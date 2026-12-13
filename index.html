@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Goma Kalimba Tuner — カリンバ専用Webチューナー</title>
+  <title>Goma Kalimba — カリンバ演奏 ＆ 専用Webチューナー</title>
   <meta
     name="description"
-    content="ブラウザだけで使える無料のカリンバ専用チューナー。17キー・21キー・10キー・クロマチック対応。マイクによる高精度な音程検出、チューニングハンマーの叩く方向ガイド、リアルな基準音再生機能を搭載。"
+    content="ブラウザだけで遊べる・調律できるカリンバWebアプリ。17キー・21キー・10キー・クロマチック対応。高精度マイクチューナー、リアルなカリンバ演奏（タッチ・キーボード・スライド弾き対応）、音色・リバーブ切替、お手本＆ガイド練習機能を搭載。"
   />
   <meta name="theme-color" content="#f7f3ec" />
   <link
@@ -38,10 +38,40 @@
           </svg>
         </div>
         <div class="brand-text">
-          <h1 class="brand-title">Goma Kalimba Tuner</h1>
-          <p class="brand-sub">カリンバ専用ブラウザチューナー</p>
+          <h1 class="brand-title">Goma Kalimba</h1>
+          <p class="brand-sub">カリンバ演奏 ＆ 専用チューナー</p>
         </div>
       </div>
+
+      <!-- Primary App Mode Tabs -->
+      <nav class="app-mode-tabs" aria-label="機能モード切替">
+        <button
+          id="tab-tuner-btn"
+          type="button"
+          class="mode-tab is-active"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M4 14a6 6 0 1 1 12 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <path d="M10 14l3-5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <circle cx="10" cy="14" r="1.5" fill="currentColor" />
+          </svg>
+          <span>チューナー</span>
+        </button>
+        <button
+          id="tab-play-btn"
+          type="button"
+          class="mode-tab"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M8 15V5.5l8-1.5v9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="5.8" cy="15" r="2.2" stroke="currentColor" stroke-width="1.6" />
+            <circle cx="13.8" cy="13.5" r="2.2" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+          <span>カリンバ演奏</span>
+        </button>
+      </nav>
 
       <div class="header-controls">
         <div class="control-group">
@@ -69,10 +99,10 @@
       </div>
     </header>
 
-    <!-- Main Tuner Workspace -->
-    <main class="main-content">
-      <!-- Precision Tuner Display Panel -->
-      <section class="tuner-panel" aria-label="音程メーターと調律ガイド">
+    <!-- Main Workspace -->
+    <main class="main-content" id="main-content" data-app-mode="tuner">
+      <!-- ==================== TUNER PANEL ==================== -->
+      <section class="tuner-panel" id="tuner-panel" aria-label="音程メーターと調律ガイド">
         <div class="tuner-stage">
           <!-- Left/Center: Arc Meter & Note Readout -->
           <div class="meter-column">
@@ -224,16 +254,92 @@
         </div>
       </section>
 
-      <!-- Interactive Wooden Kalimba Instrument -->
+      <!-- ==================== PLAY CONSOLE PANEL ==================== -->
+      <section class="play-panel" id="play-panel" aria-label="カリンバ演奏コントロール" hidden>
+        <div class="play-stage">
+          <!-- Left: Live Played Note & Melody Ribbon -->
+          <div class="play-display-col">
+            <div class="play-now-box">
+              <div class="play-now-main">
+                <span class="play-now-note" id="play-now-note">♪</span>
+                <div class="play-now-meta">
+                  <p class="play-now-title" id="play-now-title">自由に弾いてみましょう</p>
+                  <p class="play-now-sub" id="play-now-sub">キーをタップ・ドラッグ弾き・PCキーボード対応</p>
+                </div>
+              </div>
+              <span class="guide-step-pill" id="guide-step-pill" hidden></span>
+            </div>
+
+            <div class="note-ribbon-wrap">
+              <div class="note-ribbon" id="note-ribbon" aria-label="演奏した音の履歴">
+                <span class="ribbon-placeholder">弾いた音がここに並びます</span>
+              </div>
+              <button id="clear-ribbon-btn" type="button" class="ribbon-clear-btn" title="履歴をクリア">
+                クリア
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Sound Settings & Practice Songs -->
+          <div class="play-controls-col">
+            <div class="sound-row">
+              <div class="sound-field">
+                <label for="tone-select" class="level-label">音色</label>
+                <select id="tone-select" class="mini-select">
+                  <option value="mahogany" selected>マホガニー</option>
+                  <option value="solid">ソリッド</option>
+                  <option value="musicbox">オルゴール</option>
+                </select>
+              </div>
+
+              <div class="sound-field">
+                <label for="reverb-select" class="level-label">響き</label>
+                <select id="reverb-select" class="mini-select">
+                  <option value="off">オフ</option>
+                  <option value="room" selected>部屋</option>
+                  <option value="hall">ホール</option>
+                </select>
+              </div>
+
+              <div class="sound-field sound-field-vol">
+                <label for="volume-slider" class="level-label">音量</label>
+                <input id="volume-slider" type="range" min="0" max="100" value="72" class="vol-slider" />
+              </div>
+            </div>
+
+            <!-- Song Demo & Follow-the-Light Practice -->
+            <div class="song-bar">
+              <div class="song-select-wrap">
+                <label for="song-select" class="level-label">練習曲・デモ</label>
+                <select id="song-select" class="mini-select song-select">
+                  <option value="twinkle">きらきら星</option>
+                  <option value="canon">パッヘルベルのカノン</option>
+                  <option value="amazing">アメイジング・グレイス</option>
+                </select>
+              </div>
+              <div class="song-actions">
+                <button id="demo-play-btn" type="button" class="btn-play-action">
+                  <span id="demo-play-label">▶ お手本再生</span>
+                </button>
+                <button id="guide-practice-btn" type="button" class="btn-play-action btn-play-outline">
+                  <span id="guide-practice-label">✦ ガイド練習</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INTERACTIVE WOODEN KALIMBA ==================== -->
       <section class="kalimba-panel" aria-label="カリンバ鍵盤ビュー">
         <div class="kalimba-toolbar">
           <div class="toolbar-left">
             <h2 class="section-title" id="kalimba-layout-title">17キー Cメジャー（標準）</h2>
-            <p class="section-hint">キーをクリックすると基準音が鳴ります</p>
+            <p class="section-hint" id="kalimba-hint">キーをクリックすると基準音が鳴ります</p>
           </div>
 
-          <div class="toolbar-right">
-            <!-- Auto vs Manual Target Lock -->
+          <!-- Tuner-only controls -->
+          <div class="toolbar-right" id="tuner-toolbar-right">
             <div class="segmented-control" role="group" aria-label="検出モード切替">
               <button
                 id="mode-auto-btn"
@@ -253,7 +359,6 @@
               </button>
             </div>
 
-            <!-- Tuning Progress Pill -->
             <div class="progress-badge" id="progress-badge">
               <span class="progress-dot" aria-hidden="true"></span>
               <span><strong id="tuned-count">0</strong> / <span id="total-count">17</span> 調律済</span>
@@ -267,29 +372,39 @@
               </button>
             </div>
           </div>
+
+          <!-- Play-only controls -->
+          <div class="toolbar-right" id="play-toolbar-right" hidden>
+            <label class="toggle-chip" for="show-keycaps-checkbox">
+              <input id="show-keycaps-checkbox" type="checkbox" checked />
+              <span>PCキー表示</span>
+            </label>
+            <button id="strum-chord-btn" type="button" class="btn-mini-strum" title="和音をアルペジオで試奏">
+              ♪ アルペジオ試奏
+            </button>
+          </div>
         </div>
 
         <!-- Tactile Wooden Kalimba Body -->
         <div class="kalimba-scroll-frame">
           <div class="kalimba-body" id="kalimba-body">
-            <!-- Decorative wood grain & sound hole behind tines -->
             <div class="kalimba-bridge" aria-hidden="true">
               <span class="bridge-screw"></span>
               <span class="bridge-bar"></span>
               <span class="bridge-screw"></span>
             </div>
-            <div class="kalimba-soundhole" aria-hidden="true">
+            <div class="kalimba-soundhole" id="kalimba-soundhole" aria-hidden="true">
               <div class="soundhole-rosette"></div>
+              <div class="soundhole-glow"></div>
             </div>
 
-            <!-- Tines container rendered dynamically per preset -->
             <div class="tines-row" id="tines-row" role="list" aria-label="カリンバの金属キー一覧"></div>
           </div>
         </div>
       </section>
 
-      <!-- Compact Practical Tuning Guide -->
-      <section class="guide-section" aria-label="カリンバ調律のコツ">
+      <!-- ==================== TUNER PRACTICAL GUIDE ==================== -->
+      <section class="guide-section" id="tuner-guide-section" aria-label="カリンバ調律のコツ">
         <div class="guide-grid">
           <article class="guide-card">
             <div class="guide-badge guide-badge-flat">▲ 音が低いとき（−セント）</div>
@@ -314,11 +429,38 @@
           </article>
         </div>
       </section>
+
+      <!-- ==================== PLAY MODE GUIDE ==================== -->
+      <section class="guide-section" id="play-guide-section" aria-label="カリンバ演奏のコツ" hidden>
+        <div class="guide-grid">
+          <article class="guide-card">
+            <div class="guide-badge guide-badge-tip">⌨ キーボード演奏</div>
+            <h3>両手の親指感覚で弾ける配列</h3>
+            <p>
+              中央の <kbd>G</kbd>（ド）から左右交互に <kbd>F</kbd><kbd>H</kbd><kbd>D</kbd><kbd>J</kbd><kbd>S</kbd><kbd>K</kbd><kbd>A</kbd> と並ぶため、日本語入力がオンのままでも本物のカリンバ感覚で音階や和音を弾けます。
+            </p>
+          </article>
+          <article class="guide-card">
+            <div class="guide-badge guide-badge-flat">☞ スライド弾き・マルチタッチ</div>
+            <h3>なぞって和音（グリッサンド）</h3>
+            <p>
+              PCではマウスを押したままキーを横になぞると美しいアルペジオが響きます。スマホ・タブレットでは両手の親指で同時に和音を弾けます。
+            </p>
+          </article>
+          <article class="guide-card">
+            <div class="guide-badge guide-badge-tuned">✦ 光るガイド練習</div>
+            <h3>自分のペースで曲をマスター</h3>
+            <p>
+              <strong>「ガイド練習」</strong>を押すと次に弾くキーが光ります。押すまで待ってくれるので、カリンバ初心者でも名曲をすぐ弾けるようになります。
+            </p>
+          </article>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
-      <p>
-        Goma Kalimba Tuner · 音声処理はすべてブラウザ内で完結します（録音・外部送信なし） ·
+      <p id="footer-hint">
+        Goma Kalimba · 音声処理はすべてブラウザ内で完結します（録音・外部送信なし） ·
         ショートカット: <kbd>Space</kbd> マイク切替 / <kbd>←</kbd><kbd>→</kbd> キー移動 / <kbd>Enter</kbd> 基準音再生
       </p>
     </footer>

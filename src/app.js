@@ -1,6 +1,11 @@
 import { TUNING_PRESETS, matchFrequency, midiToFreq } from './tunings.js';
 import { detectPitchMPM, computeRms, PitchStabilizer } from './pitch-detector.js';
 import { KalimbaSynth } from './kalimba-synth.js';
+import {
+  getKeyMapForTineCount,
+  PRACTICE_SONGS,
+  findTineIndexByDegreeKey,
+} from './play-mode.js';
 
 const IN_TUNE_CENTS = 5.0; // ±5 cents is considered in tune for kalimba
 const TUNED_HOLD_MS = 650; // Hold within ±5 cents for 650ms to auto-mark tuned
@@ -14,11 +19,20 @@ const SENSITIVITY_MAP = {
 
 // DOM References
 const els = {
+  mainContent: document.getElementById('main-content'),
+  tabTunerBtn: document.getElementById('tab-tuner-btn'),
+  tabPlayBtn: document.getElementById('tab-play-btn'),
+
   presetSelect: document.getElementById('preset-select'),
   a4DownBtn: document.getElementById('a4-down-btn'),
   a4UpBtn: document.getElementById('a4-up-btn'),
   a4ValueBtn: document.getElementById('a4-value-btn'),
   a4Value: document.getElementById('a4-value'),
+
+  // Tuner panel
+  tunerPanel: document.getElementById('tuner-panel'),
+  tunerToolbarRight: document.getElementById('tuner-toolbar-right'),
+  tunerGuideSection: document.getElementById('tuner-guide-section'),
 
   gaugeWrap: document.getElementById('gauge-wrap'),
   gaugeTicks: document.getElementById('gauge-ticks'),
@@ -44,21 +58,47 @@ const els = {
   sensitivitySelect: document.getElementById('sensitivity-select'),
   statusNotice: document.getElementById('status-notice'),
 
+  // Play panel
+  playPanel: document.getElementById('play-panel'),
+  playToolbarRight: document.getElementById('play-toolbar-right'),
+  playGuideSection: document.getElementById('play-guide-section'),
+  playNowNote: document.getElementById('play-now-note'),
+  playNowTitle: document.getElementById('play-now-title'),
+  playNowSub: document.getElementById('play-now-sub'),
+  guideStepPill: document.getElementById('guide-step-pill'),
+  noteRibbon: document.getElementById('note-ribbon'),
+  clearRibbonBtn: document.getElementById('clear-ribbon-btn'),
+  toneSelect: document.getElementById('tone-select'),
+  reverbSelect: document.getElementById('reverb-select'),
+  volumeSlider: document.getElementById('volume-slider'),
+  songSelect: document.getElementById('song-select'),
+  demoPlayBtn: document.getElementById('demo-play-btn'),
+  demoPlayLabel: document.getElementById('demo-play-label'),
+  guidePracticeBtn: document.getElementById('guide-practice-btn'),
+  guidePracticeLabel: document.getElementById('guide-practice-label'),
+  showKeycapsCheckbox: document.getElementById('show-keycaps-checkbox'),
+  strumChordBtn: document.getElementById('strum-chord-btn'),
+
+  // Shared kalimba instrument
   kalimbaLayoutTitle: document.getElementById('kalimba-layout-title'),
+  kalimbaHint: document.getElementById('kalimba-hint'),
+  kalimbaSoundhole: document.getElementById('kalimba-soundhole'),
   modeAutoBtn: document.getElementById('mode-auto-btn'),
   modeLockBtn: document.getElementById('mode-lock-btn'),
   tunedCount: document.getElementById('tuned-count'),
   totalCount: document.getElementById('total-count'),
   resetProgressBtn: document.getElementById('reset-progress-btn'),
   tinesRow: document.getElementById('tines-row'),
+  footerHint: document.getElementById('footer-hint'),
 };
 
 // Application State
 const state = {
+  appMode: 'tuner', // 'tuner' | 'play'
   presetId: '17-C',
   a4: 440,
-  mode: 'auto', // 'auto' | 'lock'
-  selectedTineIndex: 8, // Center C4 for 17-C
+  mode: 'auto', // tuner sub-mode: 'auto' | 'lock'
+  selectedTineIndex: 8,
   activeTineIndex: null,
   tunedTineIds: new Set(),
   sensitivity: 'normal',
@@ -73,12 +113,26 @@ const state = {
   stabilizer: new PitchStabilizer(5),
   synth: new KalimbaSynth(),
 
-  // Visual smoothing & hold tracking
+  // Tuner smoothing & hold tracking
   smoothedNeedleDeg: 0,
   lastDetectionTime: 0,
   lastMatch: null,
   inTuneStartTime: 0,
   inTuneTineId: null,
+
+  // Play mode state
+  showKeycaps: true,
+  keyCodeToTineIndex: new Map(),
+  pressedKeys: new Set(),
+  activePointers: new Map(), // pointerId -> lastTineIndex for drag/glissando
+  noteHistory: [],
+  playingTimers: new Map(), // tineIdx -> timeoutId for release glow
+  demoRunning: false,
+  demoTimers: [],
+  guideActive: false,
+  guideSongId: 'twinkle',
+  guideStepIndex: 0,
+  guideTargetIndices: new Set(),
 };
 
 function getPreset() {
@@ -91,7 +145,50 @@ function getSelectedTine() {
 }
 
 /* ==========================================================================
-   SVG Gauge Geometry
+   App Mode Switching (Tuner <-> Play)
+   ========================================================================== */
+
+function setAppMode(nextAppMode) {
+  if (state.appMode === nextAppMode) return;
+  state.appMode = nextAppMode;
+  const isPlay = nextAppMode === 'play';
+
+  // Stop conflicting background tasks when switching modes
+  if (isPlay && state.isListening) {
+    stopListening();
+  }
+  if (!isPlay) {
+    stopDemo();
+    stopGuidePractice();
+  }
+
+  els.mainContent.dataset.appMode = nextAppMode;
+  els.tabTunerBtn.classList.toggle('is-active', !isPlay);
+  els.tabTunerBtn.setAttribute('aria-pressed', String(!isPlay));
+  els.tabPlayBtn.classList.toggle('is-active', isPlay);
+  els.tabPlayBtn.setAttribute('aria-pressed', String(isPlay));
+
+  els.tunerPanel.hidden = isPlay;
+  els.tunerToolbarRight.hidden = isPlay;
+  els.tunerGuideSection.hidden = isPlay;
+
+  els.playPanel.hidden = !isPlay;
+  els.playToolbarRight.hidden = !isPlay;
+  els.playGuideSection.hidden = !isPlay;
+
+  els.kalimbaHint.textContent = isPlay
+    ? 'キーをタップ・なぞり弾き・PCキーボードで自由に演奏できます'
+    : 'キーをクリックすると基準音が鳴ります';
+
+  els.footerHint.innerHTML = isPlay
+    ? 'Goma Kalimba · Web Audio API によるリアルタイム演奏 · PCキーボード（日本語入力ONでも演奏可）＆ マルチタッチ対応'
+    : 'Goma Kalimba · 音声処理はすべてブラウザ内で完結します（録音・外部送信なし） · ショートカット: <kbd>Space</kbd> マイク切替 / <kbd>←</kbd><kbd>→</kbd> キー移動 / <kbd>Enter</kbd> 基準音再生';
+
+  syncTineHighlights();
+}
+
+/* ==========================================================================
+   SVG Gauge Geometry (Tuner)
    ========================================================================== */
 
 function buildGaugeTicks() {
@@ -101,7 +198,6 @@ function buildGaugeTicks() {
   const rOuter = 138;
   els.gaugeTicks.innerHTML = '';
 
-  // -50 cents to +50 cents mapped to -65 deg to +65 deg (0 deg = straight up)
   for (let cents = -50; cents <= 50; cents += 5) {
     const angleDeg = (cents / 50) * 65;
     const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -139,10 +235,6 @@ function setNeedleCents(cents, immediate = false) {
   );
 }
 
-/* ==========================================================================
-   Kalimba Degree Notation Formatter
-   ========================================================================== */
-
 function renderDegreeMarkup(degree, dotsAbove = 0, dotsBelow = 0) {
   if (!degree) return '';
   const topDots = dotsAbove > 0 ? '•'.repeat(dotsAbove) : '';
@@ -160,12 +252,21 @@ function renderDegreeMarkup(degree, dotsAbove = 0, dotsBelow = 0) {
 
 function renderKalimbaTines() {
   const preset = getPreset();
+  const keyMap = getKeyMapForTineCount(preset.tines.length);
+  state.keyCodeToTineIndex.clear();
+
   els.kalimbaLayoutTitle.textContent = preset.label;
   els.totalCount.textContent = preset.tines.length;
   els.tinesRow.classList.toggle('is-21-key', preset.tines.length >= 21);
+  els.tinesRow.classList.toggle('show-keycaps', state.showKeycaps);
   els.tinesRow.innerHTML = '';
 
   preset.tines.forEach((tine, idx) => {
+    const keyInfo = keyMap[idx];
+    if (keyInfo) {
+      state.keyCodeToTineIndex.set(keyInfo.code, idx);
+    }
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'tine-btn';
@@ -173,12 +274,15 @@ function renderKalimbaTines() {
     btn.setAttribute('role', 'listitem');
     btn.dataset.index = String(idx);
     btn.style.setProperty('--tine-ratio', tine.lengthRatio.toFixed(3));
+
     const freq = midiToFreq(tine.midi, state.a4).toFixed(1);
+    const keyHint = keyInfo ? ` [キー: ${keyInfo.label}]` : '';
     btn.setAttribute('aria-label', `${tine.note} (${tine.solfege}) ${freq}ヘルツ`);
-    btn.title = `${tine.note} (${tine.solfege}) — ${freq} Hz`;
+    btn.title = `${tine.note} (${tine.solfege}) — ${freq} Hz${keyHint}`;
 
     btn.innerHTML = `
       <span class="tine-tuned-dot" aria-hidden="true"></span>
+      ${keyInfo ? `<span class="tine-keycap" aria-hidden="true">${keyInfo.label}</span>` : ''}
       <span class="tine-degree-wrap">
         <span class="tine-dots">${tine.dotsAbove > 0 ? '•'.repeat(tine.dotsAbove) : ''}</span>
         <span class="tine-degree">${tine.degree}</span>
@@ -187,7 +291,24 @@ function renderKalimbaTines() {
       <span class="tine-note">${tine.note}</span>
     `;
 
-    btn.addEventListener('click', () => handleTineClick(idx));
+    // Instant response on pointerdown in Play Mode; standard click in Tuner Mode
+    btn.addEventListener('pointerdown', (e) => {
+      if (state.appMode === 'play') {
+        e.preventDefault();
+        state.activePointers.set(e.pointerId, idx);
+        pluckTineInPlayMode(idx, { velocity: 0.88, fromUser: true });
+      }
+    });
+
+    btn.addEventListener('click', (e) => {
+      // Handle keyboard activation (Enter/Space on focused button) or Tuner Mode clicks
+      if (state.appMode === 'tuner') {
+        handleTunerTineClick(idx);
+      } else if (e.detail === 0) {
+        pluckTineInPlayMode(idx, { velocity: 0.88, fromUser: true });
+      }
+    });
+
     els.tinesRow.appendChild(btn);
   });
 
@@ -201,23 +322,59 @@ function renderKalimbaTines() {
   }
 }
 
+// Glissando / slide-to-strum support across tines while pointer is held down
+els.tinesRow.addEventListener('pointermove', (e) => {
+  if (state.appMode !== 'play') return;
+  if (!state.activePointers.has(e.pointerId)) return;
+
+  // On touch screens where the kalimba needs horizontal scrolling, skip touch-glissando
+  // so native horizontal scrolling stays smooth; mouse/pen always supports slide-strum
+  if (e.pointerType === 'touch') {
+    const scrollFrame = els.tinesRow.closest('.kalimba-scroll-frame');
+    if (scrollFrame && scrollFrame.scrollWidth > scrollFrame.clientWidth + 4) {
+      return;
+    }
+  }
+
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  const tineBtn = target && target.closest ? target.closest('.tine-btn') : null;
+  if (!tineBtn) return;
+
+  const idx = Number(tineBtn.dataset.index);
+  const lastIdx = state.activePointers.get(e.pointerId);
+  if (!Number.isNaN(idx) && idx !== lastIdx) {
+    state.activePointers.set(e.pointerId, idx);
+    pluckTineInPlayMode(idx, { velocity: 0.72, fromUser: true });
+  }
+});
+
+const clearPointer = (e) => {
+  state.activePointers.delete(e.pointerId);
+};
+window.addEventListener('pointerup', clearPointer);
+window.addEventListener('pointercancel', clearPointer);
+
 function syncTineHighlights() {
   const preset = getPreset();
   const tineEls = els.tinesRow.querySelectorAll('.tine-btn');
+  const isTuner = state.appMode === 'tuner';
   const activeIdx = state.activeTineIndex;
   const isTunedNow = els.gaugeWrap.dataset.state === 'tuned';
 
   tineEls.forEach((el, idx) => {
     const tine = preset.tines[idx];
-    const isTuned = tine && state.tunedTineIds.has(tine.id);
-    const isLocked = state.mode === 'lock' && idx === state.selectedTineIndex;
+    const isTuned = isTuner && tine && state.tunedTineIds.has(tine.id);
+    const isLocked = isTuner && state.mode === 'lock' && idx === state.selectedTineIndex;
     const isHighlighted =
-      activeIdx !== null ? idx === activeIdx : idx === state.selectedTineIndex && state.mode === 'lock';
+      isTuner &&
+      (activeIdx !== null ? idx === activeIdx : idx === state.selectedTineIndex && state.mode === 'lock');
+    const isGuideTarget = !isTuner && state.guideActive && state.guideTargetIndices.has(idx);
 
     el.classList.toggle('is-tuned', Boolean(isTuned));
     el.classList.toggle('is-locked', isLocked);
     el.classList.toggle('is-active', isHighlighted && !isTunedNow);
     el.classList.toggle('is-active-tuned', isHighlighted && isTunedNow);
+    el.classList.toggle('is-guide-target', isGuideTarget);
   });
 }
 
@@ -225,9 +382,15 @@ function triggerPluckAnimation(idx) {
   const el = document.getElementById(`kalimba-tine-${idx}`);
   if (!el) return;
   el.classList.remove('is-plucked');
-  // Force reflow to restart animation on rapid clicks
   void el.offsetWidth;
   el.classList.add('is-plucked');
+}
+
+function pulseSoundhole() {
+  if (!els.kalimbaSoundhole) return;
+  els.kalimbaSoundhole.classList.remove('is-resonating');
+  void els.kalimbaSoundhole.offsetWidth;
+  els.kalimbaSoundhole.classList.add('is-resonating');
 }
 
 function updateProgressUI() {
@@ -238,7 +401,202 @@ function updateProgressUI() {
 }
 
 /* ==========================================================================
-   Hammer Guidance & Readout Rendering
+   Play Mode Performance Logic (Notes, Ribbon, Demo, Interactive Guide)
+   ========================================================================== */
+
+function pluckTineInPlayMode(idx, { velocity = 0.85, fromUser = true, recordRibbon = true } = {}) {
+  const preset = getPreset();
+  const tine = preset.tines[idx];
+  if (!tine) return;
+
+  const freq = midiToFreq(tine.midi, state.a4);
+  state.synth.pluck(freq, { velocity, dryOnly: false });
+  triggerPluckAnimation(idx);
+  pulseSoundhole();
+
+  // Visual active glow on the plucked tine
+  const el = document.getElementById(`kalimba-tine-${idx}`);
+  if (el) {
+    el.classList.add('is-playing');
+    if (state.playingTimers.has(idx)) {
+      clearTimeout(state.playingTimers.get(idx));
+    }
+    const timer = setTimeout(() => {
+      el.classList.remove('is-playing');
+      state.playingTimers.delete(idx);
+    }, 240);
+    state.playingTimers.set(idx, timer);
+  }
+
+  // Update Play Console readout
+  els.playNowNote.textContent = tine.note;
+  if (!state.guideActive) {
+    els.playNowTitle.textContent = `${tine.solfege}（${tine.note}）`;
+    const dots = tine.dotsAbove > 0 ? '•'.repeat(tine.dotsAbove) : tine.dotsBelow > 0 ? '̣' : '';
+    els.playNowSub.textContent = `番号 ${tine.degree}${dots} · ${freq.toFixed(1)} Hz`;
+  }
+
+  if (recordRibbon) {
+    appendRibbonNote(tine);
+  }
+
+  // Advance interactive guide practice when user plays the highlighted target key
+  if (fromUser && state.guideActive && state.guideTargetIndices.has(idx)) {
+    advanceGuideStep();
+  }
+}
+
+function appendRibbonNote(tine) {
+  const dots = tine.dotsAbove > 0 ? '•'.repeat(tine.dotsAbove) : '';
+  state.noteHistory.push({ label: `${tine.degree}${dots}`, note: tine.note });
+  if (state.noteHistory.length > 14) {
+    state.noteHistory.shift();
+  }
+  renderNoteRibbon();
+}
+
+function renderNoteRibbon() {
+  if (state.noteHistory.length === 0) {
+    els.noteRibbon.innerHTML = '<span class="ribbon-placeholder">弾いた音がここに並びます</span>';
+    return;
+  }
+  els.noteRibbon.innerHTML = state.noteHistory
+    .map((item) => `<span class="ribbon-chip">${item.label} <small>${item.note}</small></span>`)
+    .join('');
+  els.noteRibbon.scrollLeft = els.noteRibbon.scrollWidth;
+}
+
+function stopDemo() {
+  state.demoRunning = false;
+  state.demoTimers.forEach((id) => clearTimeout(id));
+  state.demoTimers = [];
+  els.demoPlayBtn.classList.remove('is-running');
+  els.demoPlayLabel.textContent = '▶ お手本再生';
+}
+
+function startDemo() {
+  stopGuidePractice({ resetDisplay: false });
+  stopDemo();
+
+  const song = PRACTICE_SONGS[els.songSelect.value];
+  if (!song) return;
+
+  const preset = getPreset();
+  const msPerBeat = (60 / song.bpm) * 1000;
+  state.demoRunning = true;
+  els.demoPlayBtn.classList.add('is-running');
+  els.demoPlayLabel.textContent = '■ 停止';
+  els.playNowTitle.textContent = `♪ お手本再生中：${song.title}`;
+  els.playNowSub.textContent = '光るキーを見ながら響きを聴いてみましょう';
+
+  let cursorMs = 120;
+  song.steps.forEach((step) => {
+    const timer = setTimeout(() => {
+      if (!state.demoRunning) return;
+      step.keys.forEach((degKey, kIdx) => {
+        const tineIdx = findTineIndexByDegreeKey(preset, degKey);
+        if (tineIdx >= 0) {
+          pluckTineInPlayMode(tineIdx, {
+            velocity: kIdx === 0 ? 0.86 : 0.62,
+            fromUser: false,
+            recordRibbon: kIdx === 0,
+          });
+        }
+      });
+    }, cursorMs);
+    state.demoTimers.push(timer);
+    cursorMs += step.beats * msPerBeat;
+  });
+
+  const endTimer = setTimeout(() => {
+    stopDemo();
+    els.playNowTitle.textContent = `${song.title} の再生が終わりました`;
+    els.playNowSub.textContent = '次は「ガイド練習」で自分で弾いてみましょう！';
+  }, cursorMs + 450);
+  state.demoTimers.push(endTimer);
+}
+
+function stopGuidePractice({ resetDisplay = true } = {}) {
+  const wasActive = state.guideActive;
+  state.guideActive = false;
+  state.guideTargetIndices.clear();
+  els.guidePracticeBtn.classList.remove('is-running');
+  els.guidePracticeLabel.textContent = '✦ ガイド練習';
+  els.guideStepPill.hidden = true;
+  if (wasActive && resetDisplay) {
+    els.playNowNote.textContent = '♪';
+    els.playNowTitle.textContent = '自由に弾いてみましょう';
+    els.playNowSub.textContent = 'キーをタップ・ドラッグ弾き・PCキーボード対応';
+  }
+  syncTineHighlights();
+}
+
+function updateGuideTarget() {
+  const song = PRACTICE_SONGS[state.guideSongId];
+  const preset = getPreset();
+  if (!song) {
+    stopGuidePractice();
+    return;
+  }
+
+  // Skip steps whose primary note does not exist on the current preset (e.g. 10-key)
+  while (state.guideStepIndex < song.steps.length) {
+    const primaryKey = song.steps[state.guideStepIndex].keys[0];
+    const idx = findTineIndexByDegreeKey(preset, primaryKey);
+    if (idx >= 0) {
+      state.guideTargetIndices = new Set([idx]);
+      const tine = preset.tines[idx];
+      const keyMap = getKeyMapForTineCount(preset.tines.length);
+      const pcKey = keyMap[idx] ? ` / PCキー [${keyMap[idx].label}]` : '';
+      els.guideStepPill.hidden = false;
+      els.guideStepPill.textContent = `${state.guideStepIndex + 1} / ${song.steps.length}`;
+      els.playNowTitle.textContent = `次を弾こう：${tine.note}（${tine.solfege}）`;
+      els.playNowSub.textContent = `${song.title} · 緑色に光るキーをタップ${pcKey}`;
+      syncTineHighlights();
+      return;
+    }
+    state.guideStepIndex++;
+  }
+
+  // Completed the song!
+  stopGuidePractice();
+  els.playNowNote.textContent = '★';
+  els.playNowTitle.textContent = `お見事！「${song.title}」完走！`;
+  els.playNowSub.textContent = 'もう一度練習するか、別の曲を選んでみましょう';
+}
+
+function startGuidePractice() {
+  stopDemo();
+  state.guideSongId = els.songSelect.value;
+  state.guideStepIndex = 0;
+  state.guideActive = true;
+  els.guidePracticeBtn.classList.add('is-running');
+  els.guidePracticeLabel.textContent = '■ 練習を終了';
+  updateGuideTarget();
+}
+
+function advanceGuideStep() {
+  state.guideStepIndex += 1;
+  updateGuideTarget();
+}
+
+function playArpeggioStrum() {
+  const preset = getPreset();
+  // Strum a warm ascending arpeggio across center chord tones (1 - 3 - 5 - 1• - 3• - 5•)
+  const chordKeys = ['1', '3', '5', '1•', '3•', '5•'];
+  const indices = chordKeys
+    .map((k) => findTineIndexByDegreeKey(preset, k))
+    .filter((i) => i >= 0);
+
+  indices.forEach((idx, step) => {
+    setTimeout(() => {
+      pluckTineInPlayMode(idx, { velocity: 0.78, fromUser: false, recordRibbon: true });
+    }, step * 95);
+  });
+}
+
+/* ==========================================================================
+   Tuner Hammer Guidance & Readout Rendering
    ========================================================================== */
 
 const ICONS = {
@@ -336,7 +694,6 @@ function renderLiveDetection(freq, match) {
     state.selectedTineIndex = tine.index;
   }
 
-  // Track continuous in-tune hold to auto-check off tuned tines
   const now = performance.now();
   if (visualState === 'tuned' && tine) {
     if (state.inTuneTineId !== tine.id) {
@@ -355,7 +712,7 @@ function renderLiveDetection(freq, match) {
 }
 
 /* ==========================================================================
-   Microphone Audio Pipeline
+   Microphone Audio Pipeline (Tuner)
    ========================================================================== */
 
 function showNotice(msg) {
@@ -464,7 +821,6 @@ function processAudioFrame() {
   state.analyser.getFloatTimeDomainData(state.pcmBuffer);
   const rms = computeRms(state.pcmBuffer);
 
-  // Smooth visual input level meter (logarithmic-ish feel)
   const levelPct = Math.min(100, Math.round(Math.pow(rms * 6.5, 0.72) * 100));
   els.levelBarFill.style.width = `${levelPct}%`;
 
@@ -489,7 +845,6 @@ function processAudioFrame() {
   } else if (state.lastDetectionTime > 0) {
     const elapsed = now - state.lastDetectionTime;
     if (elapsed > 350 && elapsed < SIGNAL_HOLD_MS) {
-      // Gentle hold state so player can read high tines with short sustain
       els.gaugeWrap.dataset.state = 'hold';
       state.inTuneTineId = null;
     } else if (elapsed >= SIGNAL_HOLD_MS) {
@@ -514,7 +869,7 @@ function processAudioFrame() {
    User Interactions & Event Listeners
    ========================================================================== */
 
-function handleTineClick(idx) {
+function handleTunerTineClick(idx) {
   const preset = getPreset();
   const tine = preset.tines[idx];
   if (!tine) return;
@@ -523,7 +878,7 @@ function handleTineClick(idx) {
   triggerPluckAnimation(idx);
 
   const freq = midiToFreq(tine.midi, state.a4);
-  state.synth.pluck(freq);
+  state.synth.pluck(freq, { velocity: 0.85, dryOnly: true });
 
   if (!state.isListening) {
     renderIdleTarget(tine);
@@ -568,6 +923,7 @@ function setPreset(nextPresetId) {
   state.tunedTineIds.clear();
   state.activeTineIndex = null;
   state.lastDetectionTime = 0;
+  stopDemo();
 
   const preset = getPreset();
   state.selectedTineIndex = Math.floor(preset.tines.length / 2);
@@ -578,14 +934,24 @@ function setPreset(nextPresetId) {
 
   renderKalimbaTines();
   renderIdleTarget(getSelectedTine());
+
+  if (state.guideActive) {
+    state.guideStepIndex = 0;
+    updateGuideTarget();
+  }
 }
 
-// Wire controls
+// App mode tab events
+els.tabTunerBtn.addEventListener('click', () => setAppMode('tuner'));
+els.tabPlayBtn.addEventListener('click', () => setAppMode('play'));
+
+// Shared header controls
 els.presetSelect.addEventListener('change', (e) => setPreset(e.target.value));
 els.a4DownBtn.addEventListener('click', () => setA4(state.a4 - 1));
 els.a4UpBtn.addEventListener('click', () => setA4(state.a4 + 1));
 els.a4ValueBtn.addEventListener('click', () => setA4(state.a4 === 440 ? 442 : 440));
 
+// Tuner controls
 els.micToggleBtn.addEventListener('click', () => {
   if (state.isListening) stopListening();
   else startListening();
@@ -595,7 +961,7 @@ els.playTargetBtn.addEventListener('click', () => {
   const tine = getSelectedTine();
   if (!tine) return;
   triggerPluckAnimation(tine.index);
-  state.synth.pluck(midiToFreq(tine.midi, state.a4));
+  state.synth.pluck(midiToFreq(tine.midi, state.a4), { velocity: 0.85, dryOnly: true });
   if (!state.isListening) {
     renderIdleTarget(tine);
   }
@@ -614,10 +980,65 @@ els.resetProgressBtn.addEventListener('click', () => {
   syncTineHighlights();
 });
 
-// Keyboard shortcuts
+// Play Mode controls
+els.toneSelect.addEventListener('change', (e) => {
+  state.synth.setTone(e.target.value);
+});
+
+els.reverbSelect.addEventListener('change', (e) => {
+  state.synth.setReverb(e.target.value);
+});
+
+els.volumeSlider.addEventListener('input', (e) => {
+  state.synth.setVolume(Number(e.target.value) / 100);
+});
+
+els.showKeycapsCheckbox.addEventListener('change', (e) => {
+  state.showKeycaps = e.target.checked;
+  els.tinesRow.classList.toggle('show-keycaps', state.showKeycaps);
+});
+
+els.clearRibbonBtn.addEventListener('click', () => {
+  state.noteHistory = [];
+  renderNoteRibbon();
+});
+
+els.strumChordBtn.addEventListener('click', () => {
+  playArpeggioStrum();
+});
+
+els.songSelect.addEventListener('change', () => {
+  if (state.demoRunning) stopDemo();
+  if (state.guideActive) startGuidePractice();
+});
+
+els.demoPlayBtn.addEventListener('click', () => {
+  if (state.demoRunning) stopDemo();
+  else startDemo();
+});
+
+els.guidePracticeBtn.addEventListener('click', () => {
+  if (state.guideActive) stopGuidePractice();
+  else startGuidePractice();
+});
+
+// Keyboard shortcuts (Tuner mode navigation + IME-safe Play mode keyboard instrument)
 window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.matches('select, input, textarea')) return;
 
+  if (state.appMode === 'play') {
+    if (e.repeat) return;
+    const mappedIdx = state.keyCodeToTineIndex.get(e.code);
+    if (mappedIdx !== undefined) {
+      e.preventDefault();
+      state.pressedKeys.add(e.code);
+      pluckTineInPlayMode(mappedIdx, { velocity: 0.88, fromUser: true });
+    }
+    return;
+  }
+
+  // Tuner mode keyboard shortcuts
   const preset = getPreset();
   if (e.code === 'Space') {
     e.preventDefault();
@@ -626,15 +1047,30 @@ window.addEventListener('keydown', (e) => {
   } else if (e.code === 'ArrowLeft') {
     e.preventDefault();
     const nextIdx = Math.max(0, state.selectedTineIndex - 1);
-    handleTineClick(nextIdx);
+    handleTunerTineClick(nextIdx);
   } else if (e.code === 'ArrowRight') {
     e.preventDefault();
     const nextIdx = Math.min(preset.tines.length - 1, state.selectedTineIndex + 1);
-    handleTineClick(nextIdx);
+    handleTunerTineClick(nextIdx);
   } else if (e.code === 'Enter') {
     e.preventDefault();
-    handleTineClick(state.selectedTineIndex);
+    handleTunerTineClick(state.selectedTineIndex);
   }
+});
+
+window.addEventListener('keyup', (e) => {
+  state.pressedKeys.delete(e.code);
+});
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const scrollFrame = els.tinesRow.closest('.kalimba-scroll-frame');
+    if (scrollFrame && scrollFrame.scrollWidth > scrollFrame.clientWidth) {
+      scrollFrame.scrollLeft = Math.round((scrollFrame.scrollWidth - scrollFrame.clientWidth) / 2);
+    }
+  }, 120);
 });
 
 // Initial render

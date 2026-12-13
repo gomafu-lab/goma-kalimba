@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Goma Kalimba Tuner — Acoustic Luthiery Design System
+   Goma Kalimba — Acoustic Luthiery Design System
    Warm linen & walnut aesthetic with brushed steel kalimba tines
    ========================================================================== */
 
@@ -78,6 +78,10 @@ body {
   line-height: 1.55;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -100,7 +104,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
@@ -134,21 +138,58 @@ body {
   letter-spacing: 0.02em;
 }
 
+/* Top App Mode Switcher (Tuner vs Play) */
+.app-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.mode-tab {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mode-tab:hover {
+  color: var(--ink-primary);
+}
+
+.mode-tab.is-active {
+  background: var(--accent-walnut);
+  color: #fffdf9;
+  box-shadow: 0 2px 8px rgba(62, 37, 23, 0.24);
+}
+
 .header-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .control-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .control-label {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
   color: var(--ink-secondary);
   white-space: nowrap;
@@ -157,15 +198,15 @@ body {
 .select-input {
   appearance: none;
   font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 500;
   color: var(--ink-primary);
   background: var(--bg-surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23635042' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    no-repeat right 11px center;
+    no-repeat right 10px center;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 7px 32px 7px 12px;
+  padding: 7px 30px 7px 11px;
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -195,8 +236,8 @@ body {
   color: var(--ink-primary);
   font-size: 1rem;
   font-weight: 600;
-  width: 30px;
-  height: 34px;
+  width: 28px;
+  height: 33px;
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -214,10 +255,10 @@ body {
   background: transparent;
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  padding: 0 10px;
-  height: 34px;
+  padding: 0 9px;
+  height: 33px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.14s ease;
@@ -238,6 +279,7 @@ body {
 }
 
 .tuner-panel,
+.play-panel,
 .kalimba-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);
@@ -711,12 +753,12 @@ body {
 
 .mini-select {
   font-family: var(--font-sans);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: var(--ink-primary);
   background: var(--bg-page);
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: 8px;
+  padding: 6px 10px;
   cursor: pointer;
 }
 
@@ -729,6 +771,306 @@ body {
   border-radius: var(--radius-sm);
   padding: 9px 12px;
   line-height: 1.45;
+}
+
+/* ==========================================================================
+   Play Mode Console Panel
+   ========================================================================== */
+
+.play-panel {
+  padding: 18px 22px;
+}
+
+.play-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.play-display-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.play-now-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  min-width: 0;
+}
+
+.play-now-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.play-now-note {
+  flex-shrink: 0;
+  min-width: 56px;
+  height: 50px;
+  padding: 0 10px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #fffdf9;
+  background: var(--accent-walnut);
+  box-shadow: 0 3px 10px rgba(62, 37, 23, 0.2);
+}
+
+.play-now-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.play-now-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.guide-step-pill {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #166542;
+  background: var(--state-tuned-bg);
+  border: 1px solid rgba(31, 134, 89, 0.3);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.note-ribbon-wrap {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-ribbon {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.note-ribbon::-webkit-scrollbar {
+  display: none;
+}
+
+.ribbon-placeholder {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.ribbon-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 3px 8px;
+  animation: chipPop 0.18s ease-out;
+}
+
+.ribbon-chip:last-child {
+  background: var(--state-flat-bg);
+  border-color: rgba(201, 106, 27, 0.35);
+  color: #9e4f0e;
+}
+
+@keyframes chipPop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ribbon-clear-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.ribbon-clear-btn:hover {
+  color: var(--ink-primary);
+  background: var(--bg-subtle);
+}
+
+.play-controls-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sound-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.sound-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sound-field-vol {
+  justify-content: flex-end;
+}
+
+.vol-slider {
+  width: 100%;
+  height: 28px;
+  accent-color: var(--accent-walnut);
+  cursor: pointer;
+}
+
+.song-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.song-select-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 150px;
+}
+
+.song-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-play-action {
+  border: none;
+  background: var(--accent-walnut);
+  color: #fffdf9;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-play-action:hover {
+  background: var(--accent-walnut-hover);
+  transform: translateY(-1px);
+}
+
+.btn-play-action.is-running {
+  background: #a8382b;
+}
+
+.btn-play-outline {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-play-outline:hover {
+  background: var(--bg-subtle);
+  border-color: var(--accent-brass);
+}
+
+.btn-play-outline.is-running {
+  background: var(--state-tuned);
+  border-color: var(--state-tuned);
+  color: #ffffff;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-chip input {
+  accent-color: var(--accent-walnut);
+  cursor: pointer;
+}
+
+.btn-mini-strum {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-mini-strum:hover {
+  background: var(--bg-subtle);
+  border-color: var(--accent-brass);
 }
 
 /* ==========================================================================
@@ -857,6 +1199,8 @@ body {
     radial-gradient(ellipse at 50% 18%, var(--wood-light) 0%, var(--wood-mid) 52%, var(--wood-dark) 100%);
   box-shadow: var(--shadow-wood);
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Metal bridge bar across upper body */
@@ -913,6 +1257,30 @@ body {
   box-shadow: 0 0 0 3px rgba(45, 22, 10, 0.5), 0 0 0 4px rgba(214, 168, 114, 0.22);
 }
 
+.soundhole-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 192, 116, 0.35) 0%, transparent 72%);
+  opacity: 0;
+  transform: scale(0.82);
+}
+
+.kalimba-soundhole.is-resonating .soundhole-glow {
+  animation: soundholePulse 0.42s ease-out;
+}
+
+@keyframes soundholePulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
 /* Row of Spring-Steel Tines */
 .tines-row {
   position: relative;
@@ -921,7 +1289,7 @@ body {
   align-items: flex-start;
   justify-content: center;
   gap: 6px;
-  min-height: 238px;
+  min-height: 242px;
   margin-top: -12px;
 }
 
@@ -930,10 +1298,10 @@ body {
   flex: 1 1 0;
   max-width: 46px;
   min-width: 28px;
-  height: calc(130px + var(--tine-ratio, 0.7) * 102px);
+  height: calc(134px + var(--tine-ratio, 0.7) * 104px);
   border: none;
   border-radius: 3px 3px 14px 14px;
-  padding: 18px 2px 10px;
+  padding: 20px 2px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -953,10 +1321,11 @@ body {
     inset 0 -3px 4px rgba(40, 46, 54, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transform-origin: top center;
+  touch-action: pan-x;
   transition:
-    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.16s ease,
-    background 0.16s ease;
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    background 0.14s ease;
 }
 
 .tine-btn:hover {
@@ -981,14 +1350,37 @@ body {
 }
 
 @keyframes tineVibrate {
-  0% { transform: translateY(4px) scaleY(1.015); }
-  25% { transform: translateY(1px) rotate(-0.8deg); }
-  50% { transform: translateY(2px) rotate(0.7deg); }
+  0% { transform: translateY(5px) scaleY(1.018); }
+  25% { transform: translateY(1px) rotate(-0.9deg); }
+  50% { transform: translateY(2px) rotate(0.75deg); }
   75% { transform: translateY(1px) rotate(-0.3deg); }
   100% { transform: translateY(0); }
 }
 
-/* Active detected or locked tine highlights */
+/* Pressed / Played glow in Play Mode */
+.tine-btn.is-playing {
+  background: linear-gradient(90deg, #f3ce8e 0%, #fff7e3 32%, #f8df9f 65%, #dea955 100%);
+  box-shadow:
+    0 8px 22px rgba(244, 184, 82, 0.62),
+    inset 0 -3px 4px rgba(114, 68, 18, 0.22);
+  transform: translateY(5px);
+}
+
+/* Guide Practice Target Highlight */
+.tine-btn.is-guide-target {
+  background: linear-gradient(90deg, #9fe3c0 0%, #e7fcf1 34%, #b9eed3 65%, #7ad1a6 100%);
+  box-shadow:
+    0 0 0 2.5px #ffffff,
+    0 6px 22px rgba(31, 134, 89, 0.72);
+  animation: guideBeacon 1.2s ease-in-out infinite;
+}
+
+@keyframes guideBeacon {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* Active detected or locked tine highlights (Tuner Mode) */
 .tine-btn.is-active {
   background: linear-gradient(90deg, #f3d299 0%, #fff4dc 34%, #f7dfa9 65%, #dfb56d 100%);
   box-shadow:
@@ -1018,7 +1410,31 @@ body {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 
-/* Tuned checkmark dot */
+/* PC Keyboard Keycap Label on Tine (visible in Play Mode when enabled) */
+.tine-keycap {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #4f3a2b;
+  background: rgba(255, 253, 249, 0.82);
+  border: 1px solid rgba(79, 58, 43, 0.24);
+  border-radius: 4px;
+  padding: 2px 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.main-content[data-app-mode='play'] .tines-row.show-keycaps .tine-keycap {
+  opacity: 1;
+}
+
+/* Tuned checkmark dot (only shown in Tuner Mode) */
 .tine-tuned-dot {
   position: absolute;
   top: 22px;
@@ -1033,7 +1449,7 @@ body {
   transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.tine-btn.is-tuned .tine-tuned-dot {
+.main-content[data-app-mode='tuner'] .tine-btn.is-tuned .tine-tuned-dot {
   transform: translateX(-50%) scale(1);
 }
 
@@ -1087,7 +1503,7 @@ body {
 }
 
 /* ==========================================================================
-   Practical Tuning Guide Cards
+   Practical Guide Cards
    ========================================================================== */
 
 .guide-grid {
@@ -1121,6 +1537,11 @@ body {
 .guide-badge-sharp {
   background: var(--state-sharp-bg);
   color: #9c2e2e;
+}
+
+.guide-badge-tuned {
+  background: var(--state-tuned-bg);
+  color: #166542;
 }
 
 .guide-badge-tip {
@@ -1172,25 +1593,36 @@ kbd {
    Responsive Breakpoints
    ========================================================================== */
 
-@media (max-width: 860px) {
-  .tuner-stage {
-    grid-template-columns: 1fr;
-    gap: 18px;
+@media (max-width: 900px) {
+  .tuner-stage,
+  .play-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
   .guide-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .app-shell {
     padding: 14px 12px 28px;
     gap: 14px;
   }
 
   .site-header {
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .app-mode-tabs {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .mode-tab {
+    flex: 1;
+    justify-content: center;
   }
 
   .header-controls {
@@ -1198,12 +1630,21 @@ kbd {
     justify-content: space-between;
   }
 
-  .tuner-panel {
+  .tuner-panel,
+  .play-panel {
     padding: 16px;
   }
 
   .kalimba-panel {
     padding: 14px 14px 18px;
+  }
+
+  .sound-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sound-field-vol {
+    grid-column: 1 / -1;
   }
 
   .note-symbol {
