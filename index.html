@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Goma Kalimba Tuner — カリンバ専用Webチューナー</title>
+  <meta
+    name="description"
+    content="ブラウザだけで使える無料のカリンバ専用チューナー。17キー・21キー・10キー・クロマチック対応。マイクによる高精度な音程検出、チューニングハンマーの叩く方向ガイド、リアルな基準音再生機能を搭載。"
+  />
+  <meta name="theme-color" content="#f7f3ec" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23472614'/%3E%3Crect x='14' y='10' width='6' height='32' rx='3' fill='%23e8dfd3'/%3E%3Crect x='24' y='10' width='6' height='40' rx='3' fill='%23f5efe6'/%3E%3Crect x='34' y='10' width='6' height='44' rx='3' fill='%23ffffff'/%3E%3Crect x='44' y='10' width='6' height='36' rx='3' fill='%23e8dfd3'/%3E%3Crect x='10' y='16' width='44' height='4' rx='2' fill='%23c89452'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#472614" />
+            <rect x="7" y="6" width="3.5" height="17" rx="1.75" fill="#d9cbb8" />
+            <rect x="13" y="6" width="3.5" height="22" rx="1.75" fill="#efe7dc" />
+            <rect x="19" y="6" width="3.5" height="24" rx="1.75" fill="#ffffff" />
+            <rect x="25" y="6" width="3.5" height="19" rx="1.75" fill="#d9cbb8" />
+            <rect x="5" y="9.5" width="26" height="2.4" rx="1.2" fill="#d49b54" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Goma Kalimba Tuner</h1>
+          <p class="brand-sub">カリンバ専用ブラウザチューナー</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="control-group">
+          <label for="preset-select" class="control-label">キー配列</label>
+          <select id="preset-select" class="select-input" aria-label="カリンバのキー配列を選択">
+            <option value="17-C">17キー Cメジャー（標準）</option>
+            <option value="17-B">17キー Bメジャー</option>
+            <option value="17-G">17キー Gメジャー</option>
+            <option value="21-C">21キー Cメジャー</option>
+            <option value="10-C">10キー Cメジャー</option>
+            <option value="chromatic">クロマチック（全12音）</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">基準ピッチ</span>
+          <div class="stepper" role="group" aria-label="基準ピッチ A4 調整">
+            <button id="a4-down-btn" type="button" class="stepper-btn" aria-label="基準ピッチを1Hz下げる">−</button>
+            <button id="a4-value-btn" type="button" class="stepper-value" title="クリックで440Hz / 442Hz切替">
+              A4 = <span id="a4-value">440</span> Hz
+            </button>
+            <button id="a4-up-btn" type="button" class="stepper-btn" aria-label="基準ピッチを1Hz上げる">+</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Tuner Workspace -->
+    <main class="main-content">
+      <!-- Precision Tuner Display Panel -->
+      <section class="tuner-panel" aria-label="音程メーターと調律ガイド">
+        <div class="tuner-stage">
+          <!-- Left/Center: Arc Meter & Note Readout -->
+          <div class="meter-column">
+            <div class="gauge-wrap" id="gauge-wrap" data-state="idle">
+              <svg
+                class="gauge-svg"
+                viewBox="0 0 360 184"
+                role="img"
+                aria-label="セント誤差メーター"
+              >
+                <!-- Background arc track (-65deg to +65deg, r=138, center=180,172) -->
+                <path
+                  class="gauge-track"
+                  d="M 54.93 113.68 A 138 138 0 0 1 305.07 113.68"
+                  fill="none"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                />
+
+                <!-- Green in-tune sweet spot (±5 cents -> ±6.5 deg around 0) -->
+                <path
+                  class="gauge-sweet-spot"
+                  d="M 164.38 34.89 A 138 138 0 0 1 195.62 34.89"
+                  fill="none"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                />
+
+                <!-- Tick marks group (populated via JS for exact geometry) -->
+                <g id="gauge-ticks" class="gauge-ticks"></g>
+
+                <!-- Scale edge labels -->
+                <text x="44" y="135" class="gauge-label" text-anchor="middle">-50¢</text>
+                <text x="180" y="18" class="gauge-label gauge-label-center" text-anchor="middle">0</text>
+                <text x="316" y="135" class="gauge-label" text-anchor="middle">+50¢</text>
+
+                <!-- Active needle group -->
+                <g id="gauge-needle" class="gauge-needle" transform="rotate(0 180 172)">
+                  <line x1="180" y1="172" x2="180" y2="46" stroke-width="3.2" stroke-linecap="round" />
+                  <circle cx="180" cy="46" r="4.5" class="needle-tip" />
+                </g>
+
+                <!-- Center pivot cap -->
+                <circle cx="180" cy="172" r="9" class="gauge-pivot-outer" />
+                <circle cx="180" cy="172" r="4" class="gauge-pivot-inner" />
+              </svg>
+
+              <!-- Note Readout overlaid cleanly inside lower arc -->
+              <div class="note-readout" id="note-readout">
+                <div class="note-primary">
+                  <span class="note-symbol" id="detected-note">--</span>
+                  <span class="note-kalimba-num" id="detected-degree" aria-label="カリンバ番号表記"></span>
+                </div>
+                <div class="note-meta">
+                  <span class="note-solfege" id="detected-solfege">マイク開始またはキーをタップ</span>
+                  <span class="meta-dot" aria-hidden="true">·</span>
+                  <span class="note-freq mono" id="detected-freq">---.- Hz</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cent offset & target frequency strip -->
+            <div class="readout-strip">
+              <div class="strip-metric">
+                <span class="strip-label">誤差</span>
+                <span class="strip-val mono" id="cent-readout">0.0 ct</span>
+              </div>
+              <div class="strip-divider" aria-hidden="true"></div>
+              <div class="strip-metric">
+                <span class="strip-label">目標音程</span>
+                <span class="strip-val mono" id="target-freq-readout">---.- Hz</span>
+              </div>
+              <div class="strip-divider" aria-hidden="true"></div>
+              <div class="strip-metric">
+                <span class="strip-label">検出モード</span>
+                <span class="strip-val" id="mode-status-readout">自動検出</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Actionable Hammer Guide & Mic Controls -->
+          <div class="control-column">
+            <!-- Hammer Direction Guidance Box -->
+            <div class="hammer-guide" id="hammer-guide" data-direction="idle" aria-live="polite">
+              <div class="hammer-icon-box" id="hammer-icon" aria-hidden="true">
+                <svg class="arrow-svg" viewBox="0 0 32 32" width="28" height="28" fill="none">
+                  <circle cx="16" cy="16" r="10" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 3" />
+                  <circle cx="16" cy="16" r="3" fill="currentColor" />
+                </svg>
+              </div>
+              <div class="hammer-copy">
+                <p class="hammer-headline" id="hammer-headline">キーを弾いてください</p>
+                <p class="hammer-detail" id="hammer-detail">マイクをオンにしてカリンバの音を拾います</p>
+              </div>
+            </div>
+
+            <!-- Primary Mic Toggle & Reference Sound -->
+            <div class="action-buttons">
+              <button id="mic-toggle-btn" type="button" class="btn-primary">
+                <span class="mic-dot" aria-hidden="true"></span>
+                <span id="mic-btn-label">マイクでチューニング開始</span>
+              </button>
+
+              <button
+                id="play-target-btn"
+                type="button"
+                class="btn-secondary"
+                title="現在選択中または検出中のキーの基準音を鳴らします"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3.5 7.5v5h3.8l4.7 3.8V3.7L7.3 7.5H3.5z"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M14.8 7.2a4.2 4.2 0 0 1 0 5.6M16.8 5.2a7 7 0 0 1 0 9.6"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span>基準音を聴く</span>
+              </button>
+            </div>
+
+            <!-- Input Level Meter + Sensitivity -->
+            <div class="mic-footer">
+              <div class="level-wrap">
+                <span class="level-label">入力レベル</span>
+                <div class="level-bar-bg" aria-hidden="true">
+                  <div class="level-bar-fill" id="level-bar-fill"></div>
+                </div>
+              </div>
+              <div class="sensitivity-wrap">
+                <label for="sensitivity-select" class="level-label">マイク感度</label>
+                <select id="sensitivity-select" class="mini-select">
+                  <option value="high">高め（静かな部屋）</option>
+                  <option value="normal" selected>標準</option>
+                  <option value="low">低め（周囲が賑やか）</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Inline Error / Status Notice -->
+            <p class="status-notice" id="status-notice" role="alert" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Wooden Kalimba Instrument -->
+      <section class="kalimba-panel" aria-label="カリンバ鍵盤ビュー">
+        <div class="kalimba-toolbar">
+          <div class="toolbar-left">
+            <h2 class="section-title" id="kalimba-layout-title">17キー Cメジャー（標準）</h2>
+            <p class="section-hint">キーをクリックすると基準音が鳴ります</p>
+          </div>
+
+          <div class="toolbar-right">
+            <!-- Auto vs Manual Target Lock -->
+            <div class="segmented-control" role="group" aria-label="検出モード切替">
+              <button
+                id="mode-auto-btn"
+                type="button"
+                class="seg-btn is-active"
+                aria-pressed="true"
+              >
+                自動検出
+              </button>
+              <button
+                id="mode-lock-btn"
+                type="button"
+                class="seg-btn"
+                aria-pressed="false"
+              >
+                選択キー固定
+              </button>
+            </div>
+
+            <!-- Tuning Progress Pill -->
+            <div class="progress-badge" id="progress-badge">
+              <span class="progress-dot" aria-hidden="true"></span>
+              <span><strong id="tuned-count">0</strong> / <span id="total-count">17</span> 調律済</span>
+              <button
+                id="reset-progress-btn"
+                type="button"
+                class="reset-link"
+                title="調律済みマークをリセット"
+              >
+                リセット
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tactile Wooden Kalimba Body -->
+        <div class="kalimba-scroll-frame">
+          <div class="kalimba-body" id="kalimba-body">
+            <!-- Decorative wood grain & sound hole behind tines -->
+            <div class="kalimba-bridge" aria-hidden="true">
+              <span class="bridge-screw"></span>
+              <span class="bridge-bar"></span>
+              <span class="bridge-screw"></span>
+            </div>
+            <div class="kalimba-soundhole" aria-hidden="true">
+              <div class="soundhole-rosette"></div>
+            </div>
+
+            <!-- Tines container rendered dynamically per preset -->
+            <div class="tines-row" id="tines-row" role="list" aria-label="カリンバの金属キー一覧"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Practical Tuning Guide -->
+      <section class="guide-section" aria-label="カリンバ調律のコツ">
+        <div class="guide-grid">
+          <article class="guide-card">
+            <div class="guide-badge guide-badge-flat">▲ 音が低いとき（−セント）</div>
+            <h3>下から上へ軽く叩く</h3>
+            <p>
+              キーの先端（下側）から上に向かってチューニングハンマーでトントンと軽く叩きます。金属キーが<strong>短くなる</strong>と音が高くなります。
+            </p>
+          </article>
+          <article class="guide-card">
+            <div class="guide-badge guide-badge-sharp">▼ 音が高いとき（＋セント）</div>
+            <h3>上から下へ軽く叩く</h3>
+            <p>
+              キーの根元（上側）から下に向かって軽く叩きます。金属キーが<strong>長くなる</strong>と音が低くなります。少しずつ動かして確認するのがコツです。
+            </p>
+          </article>
+          <article class="guide-card">
+            <div class="guide-badge guide-badge-tip">♪ 使い方のヒント</div>
+            <h3>大きくズレたキーは「固定」モード</h3>
+            <p>
+              隣の音に近いほど大きくズレているときは、上の<strong>「選択キー固定」</strong>にして調律したいキーを選ぶと、別の音に切り替わらず正確に合わせられます。
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Goma Kalimba Tuner · 音声処理はすべてブラウザ内で完結します（録音・外部送信なし） ·
+        ショートカット: <kbd>Space</kbd> マイク切替 / <kbd>←</kbd><kbd>→</kbd> キー移動 / <kbd>Enter</kbd> 基準音再生
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

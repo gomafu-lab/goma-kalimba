@@ -1,0 +1,1212 @@
+/* ==========================================================================
+   Goma Kalimba Tuner — Acoustic Luthiery Design System
+   Warm linen & walnut aesthetic with brushed steel kalimba tines
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --bg-page: #f6f1e8;
+  --bg-surface: #fffdf9;
+  --bg-subtle: #efe8dc;
+  --bg-muted: #e5dccd;
+
+  --ink-primary: #2b1d14;
+  --ink-secondary: #635042;
+  --ink-muted: #8c7a6b;
+
+  --border-soft: rgba(58, 36, 23, 0.11);
+  --border-strong: rgba(58, 36, 23, 0.2);
+
+  /* Musical state colors */
+  --state-tuned: #1f8659;
+  --state-tuned-bg: #e7f6ee;
+  --state-tuned-ring: rgba(31, 134, 89, 0.25);
+
+  --state-flat: #c96a1b;
+  --state-flat-bg: #fdf1e4;
+
+  --state-sharp: #c14242;
+  --state-sharp-bg: #fcebeb;
+
+  --accent-walnut: #3e2517;
+  --accent-walnut-hover: #53321f;
+  --accent-brass: #b87e3b;
+
+  /* Wood tones for the kalimba instrument */
+  --wood-light: #724227;
+  --wood-mid: #532e1a;
+  --wood-dark: #371c0e;
+
+  /* Typography */
+  --font-sans: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  --font-display: 'Outfit', 'Zen Kaku Gothic New', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-card:
+    0 1px 2px rgba(43, 29, 20, 0.04),
+    0 8px 28px rgba(43, 29, 20, 0.055);
+  --shadow-wood:
+    inset 0 2px 3px rgba(255, 224, 190, 0.15),
+    inset 0 -10px 24px rgba(15, 6, 2, 0.42),
+    0 14px 32px rgba(43, 24, 12, 0.22);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgba(214, 173, 122, 0.16), transparent 52%),
+    radial-gradient(ellipse at 88% 12%, rgba(162, 118, 76, 0.1), transparent 48%);
+  line-height: 1.55;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   App Shell & Header
+   ========================================================================== */
+
+.app-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(58, 36, 23, 0.2);
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink-primary);
+}
+
+.brand-sub {
+  margin: 1px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  letter-spacing: 0.02em;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.select-input {
+  appearance: none;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  background: var(--bg-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23635042' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 11px center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 7px 32px 7px 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.select-input:hover {
+  border-color: var(--accent-brass);
+}
+
+.select-input:focus-visible {
+  outline: none;
+  border-color: var(--accent-walnut);
+  box-shadow: 0 0 0 3px rgba(62, 37, 23, 0.12);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.stepper-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  width: 30px;
+  height: 34px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.14s ease;
+}
+
+.stepper-btn:hover {
+  background: var(--bg-subtle);
+}
+
+.stepper-value {
+  border: none;
+  border-left: 1px solid var(--border-soft);
+  border-right: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0 10px;
+  height: 34px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease;
+}
+
+.stepper-value:hover {
+  background: var(--bg-subtle);
+}
+
+/* ==========================================================================
+   Main Panels
+   ========================================================================== */
+
+.main-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tuner-panel,
+.kalimba-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ==========================================================================
+   Tuner Precision Gauge & Controls
+   ========================================================================== */
+
+.tuner-panel {
+  padding: 20px 24px;
+}
+
+.tuner-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(290px, 0.82fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.meter-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gauge-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gauge-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+
+.gauge-track {
+  stroke: var(--bg-muted);
+}
+
+.gauge-sweet-spot {
+  stroke: rgba(31, 134, 89, 0.34);
+  transition: stroke 0.2s ease, stroke-width 0.2s ease;
+}
+
+.gauge-wrap[data-state='tuned'] .gauge-sweet-spot {
+  stroke: var(--state-tuned);
+  stroke-width: 12;
+}
+
+.gauge-ticks line {
+  stroke: rgba(99, 80, 66, 0.35);
+}
+
+.gauge-ticks line.tick-major {
+  stroke: rgba(43, 29, 20, 0.55);
+}
+
+.gauge-ticks line.tick-center {
+  stroke: var(--state-tuned);
+}
+
+.gauge-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--ink-muted);
+  font-weight: 500;
+}
+
+.gauge-label-center {
+  fill: var(--state-tuned);
+  font-weight: 600;
+}
+
+.gauge-needle {
+  transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  opacity: 0.35;
+}
+
+.gauge-needle line {
+  stroke: var(--ink-primary);
+}
+
+.gauge-needle .needle-tip {
+  fill: var(--ink-primary);
+}
+
+.gauge-wrap[data-state='tuned'] .gauge-needle {
+  opacity: 1;
+}
+.gauge-wrap[data-state='tuned'] .gauge-needle line {
+  stroke: var(--state-tuned);
+}
+.gauge-wrap[data-state='tuned'] .gauge-needle .needle-tip {
+  fill: var(--state-tuned);
+}
+
+.gauge-wrap[data-state='flat'] .gauge-needle {
+  opacity: 1;
+}
+.gauge-wrap[data-state='flat'] .gauge-needle line {
+  stroke: var(--state-flat);
+}
+.gauge-wrap[data-state='flat'] .gauge-needle .needle-tip {
+  fill: var(--state-flat);
+}
+
+.gauge-wrap[data-state='sharp'] .gauge-needle {
+  opacity: 1;
+}
+.gauge-wrap[data-state='sharp'] .gauge-needle line {
+  stroke: var(--state-sharp);
+}
+.gauge-wrap[data-state='sharp'] .gauge-needle .needle-tip {
+  fill: var(--state-sharp);
+}
+
+.gauge-wrap[data-state='hold'] .gauge-needle {
+  opacity: 0.52;
+}
+
+.gauge-pivot-outer {
+  fill: var(--bg-surface);
+  stroke: var(--ink-primary);
+  stroke-width: 2.5;
+}
+
+.gauge-pivot-inner {
+  fill: var(--accent-brass);
+}
+
+.note-readout {
+  margin-top: -8px;
+  text-align: center;
+  min-height: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.note-primary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.note-symbol {
+  font-family: var(--font-display);
+  font-size: 2.85rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink-primary);
+  transition: color 0.16s ease;
+}
+
+.gauge-wrap[data-state='tuned'] .note-symbol {
+  color: var(--state-tuned);
+}
+.gauge-wrap[data-state='flat'] .note-symbol {
+  color: var(--state-flat);
+}
+.gauge-wrap[data-state='sharp'] .note-symbol {
+  color: var(--state-sharp);
+}
+.gauge-wrap[data-state='hold'] .note-symbol {
+  opacity: 0.65;
+}
+
+.note-kalimba-num {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  min-width: 34px;
+  padding: 5px 8px;
+}
+
+.note-kalimba-num:empty {
+  display: none;
+}
+
+.note-meta {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+.meta-dot {
+  opacity: 0.45;
+}
+
+.readout-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 9px 14px;
+  gap: 10px;
+}
+
+.strip-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.strip-label {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.03em;
+}
+
+.strip-val {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.strip-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-soft);
+}
+
+/* ==========================================================================
+   Right Column: Hammer Guide & Mic Controls
+   ========================================================================== */
+
+.control-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hammer-guide {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.hammer-guide[data-direction='tuned'] {
+  background: var(--state-tuned-bg);
+  border-color: rgba(31, 134, 89, 0.35);
+}
+
+.hammer-guide[data-direction='up'] {
+  background: var(--state-flat-bg);
+  border-color: rgba(201, 106, 27, 0.35);
+}
+
+.hammer-guide[data-direction='down'] {
+  background: var(--state-sharp-bg);
+  border-color: rgba(193, 66, 66, 0.35);
+}
+
+.hammer-icon-box {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-soft);
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.hammer-guide[data-direction='tuned'] .hammer-icon-box {
+  color: var(--state-tuned);
+  border-color: rgba(31, 134, 89, 0.25);
+}
+
+.hammer-guide[data-direction='up'] .hammer-icon-box {
+  color: var(--state-flat);
+  border-color: rgba(201, 106, 27, 0.28);
+  animation: nudgeUp 1.1s ease-in-out infinite;
+}
+
+.hammer-guide[data-direction='down'] .hammer-icon-box {
+  color: var(--state-sharp);
+  border-color: rgba(193, 66, 66, 0.28);
+  animation: nudgeDown 1.1s ease-in-out infinite;
+}
+
+@keyframes nudgeUp {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes nudgeDown {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+.hammer-headline {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.3;
+}
+
+.hammer-guide[data-direction='tuned'] .hammer-headline {
+  color: #166542;
+}
+.hammer-guide[data-direction='up'] .hammer-headline {
+  color: #9e4f0e;
+}
+.hammer-guide[data-direction='down'] .hammer-headline {
+  color: #9c2e2e;
+}
+
+.hammer-detail {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary,
+.btn-secondary {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 13px 18px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform 0.12s ease, background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-primary {
+  border: none;
+  background: var(--accent-walnut);
+  color: #fffdf9;
+  box-shadow: 0 4px 14px rgba(62, 37, 23, 0.22);
+}
+
+.btn-primary:hover {
+  background: var(--accent-walnut-hover);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-primary.is-listening {
+  background: #a8382b;
+  box-shadow: 0 4px 16px rgba(168, 56, 43, 0.28);
+}
+
+.btn-primary.is-listening:hover {
+  background: #922e23;
+}
+
+.mic-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5d6ab;
+  transition: background-color 0.18s ease;
+}
+
+.btn-primary.is-listening .mic-dot {
+  background: #ffffff;
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  animation: livePulse 1.4s ease-out infinite;
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75); }
+  75% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  font-weight: 500;
+  padding: 10px 16px;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-subtle);
+  border-color: var(--accent-brass);
+}
+
+.mic-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.level-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.level-label {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.level-bar-bg {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.level-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b87e3b, #1f8659);
+  transition: width 0.06s linear;
+}
+
+.sensitivity-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-select {
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--ink-primary);
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.status-notice {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #9c2e2e;
+  background: var(--state-sharp-bg);
+  border: 1px solid rgba(193, 66, 66, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   Interactive Wooden Kalimba Instrument Panel
+   ========================================================================== */
+
+.kalimba-panel {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kalimba-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.section-hint {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.segmented-control {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-soft);
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.seg-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 3px rgba(43, 29, 20, 0.12);
+}
+
+.progress-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+.progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-tuned);
+}
+
+.reset-link {
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0 2px;
+  margin-left: 2px;
+}
+
+.reset-link:hover {
+  color: var(--ink-primary);
+}
+
+/* Scrollable container on narrow mobile screens so tines remain comfortably tappable */
+.kalimba-scroll-frame {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Rich Mahogany Kalimba Resonance Body */
+.kalimba-body {
+  position: relative;
+  min-width: 660px;
+  border-radius: 18px 18px 28px 28px;
+  padding: 18px 22px 26px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 226, 194, 0.025) 0px,
+      rgba(255, 226, 194, 0.025) 2px,
+      transparent 2px,
+      transparent 11px
+    ),
+    radial-gradient(ellipse at 50% 18%, var(--wood-light) 0%, var(--wood-mid) 52%, var(--wood-dark) 100%);
+  box-shadow: var(--shadow-wood);
+  overflow: hidden;
+}
+
+/* Metal bridge bar across upper body */
+.kalimba-bridge {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 8px;
+  height: 14px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ded7ce 0%, #aba094 50%, #7d7267 100%);
+  box-shadow:
+    0 2px 6px rgba(15, 6, 2, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.bridge-screw {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5f1ec, #6d6359);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.bridge-bar {
+  flex: 1;
+}
+
+/* Circular sound hole in center of mahogany body */
+.kalimba-soundhole {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #1d0e06 0%, #100703 78%);
+  box-shadow:
+    inset 0 8px 18px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 212, 168, 0.2);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.soundhole-rosette {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(214, 168, 114, 0.35);
+  box-shadow: 0 0 0 3px rgba(45, 22, 10, 0.5), 0 0 0 4px rgba(214, 168, 114, 0.22);
+}
+
+/* Row of Spring-Steel Tines */
+.tines-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: 238px;
+  margin-top: -12px;
+}
+
+.tine-btn {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 46px;
+  min-width: 28px;
+  height: calc(130px + var(--tine-ratio, 0.7) * 102px);
+  border: none;
+  border-radius: 3px 3px 14px 14px;
+  padding: 18px 2px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  cursor: pointer;
+  color: #2b211a;
+  background: linear-gradient(
+    90deg,
+    #cfd4d9 0%,
+    #f5f7f9 28%,
+    #e2e6ea 55%,
+    #c0c6cc 100%
+  );
+  box-shadow:
+    0 5px 10px rgba(10, 4, 1, 0.45),
+    inset 0 -3px 4px rgba(40, 46, 54, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transform-origin: top center;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.tine-btn:hover {
+  transform: translateY(3px);
+  background: linear-gradient(
+    90deg,
+    #dce1e6 0%,
+    #ffffff 30%,
+    #edf0f3 58%,
+    #ccd2d8 100%
+  );
+}
+
+.tine-btn:focus-visible {
+  outline: 2px solid #f7d9a7;
+  outline-offset: 2px;
+}
+
+/* Pluck vibration animation */
+.tine-btn.is-plucked {
+  animation: tineVibrate 0.32s ease-out;
+}
+
+@keyframes tineVibrate {
+  0% { transform: translateY(4px) scaleY(1.015); }
+  25% { transform: translateY(1px) rotate(-0.8deg); }
+  50% { transform: translateY(2px) rotate(0.7deg); }
+  75% { transform: translateY(1px) rotate(-0.3deg); }
+  100% { transform: translateY(0); }
+}
+
+/* Active detected or locked tine highlights */
+.tine-btn.is-active {
+  background: linear-gradient(90deg, #f3d299 0%, #fff4dc 34%, #f7dfa9 65%, #dfb56d 100%);
+  box-shadow:
+    0 7px 18px rgba(242, 186, 91, 0.48),
+    inset 0 -3px 4px rgba(114, 68, 18, 0.22);
+  transform: translateY(4px);
+}
+
+.tine-btn.is-active-tuned {
+  background: linear-gradient(90deg, #98e0bc 0%, #e1faed 34%, #b5ebd0 65%, #76cfa3 100%);
+  box-shadow:
+    0 7px 20px rgba(31, 134, 89, 0.55),
+    inset 0 -3px 4px rgba(18, 84, 54, 0.22);
+  transform: translateY(4px);
+}
+
+.tine-btn.is-locked::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-walnut);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Tuned checkmark dot */
+.tine-tuned-dot {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--state-tuned);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(16, 78, 50, 0.45);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tine-btn.is-tuned .tine-tuned-dot {
+  transform: translateX(-50%) scale(1);
+}
+
+/* Engraved kalimba number + octave dots */
+.tine-degree-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.tine-dots {
+  font-size: 0.52rem;
+  letter-spacing: 0.05em;
+  height: 7px;
+  display: flex;
+  align-items: center;
+  color: #3d3129;
+}
+
+.tine-degree {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #211914;
+}
+
+.tine-note {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #55483e;
+  letter-spacing: -0.03em;
+}
+
+/* Slightly compact typography for 21-key mode */
+.tines-row.is-21-key {
+  gap: 4px;
+}
+
+.tines-row.is-21-key .tine-btn {
+  min-width: 25px;
+}
+
+.tines-row.is-21-key .tine-degree {
+  font-size: 0.82rem;
+}
+
+.tines-row.is-21-key .tine-note {
+  font-size: 0.58rem;
+}
+
+/* ==========================================================================
+   Practical Tuning Guide Cards
+   ========================================================================== */
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.guide-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: 0 2px 10px rgba(43, 29, 20, 0.035);
+}
+
+.guide-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.guide-badge-flat {
+  background: var(--state-flat-bg);
+  color: #9e4f0e;
+}
+
+.guide-badge-sharp {
+  background: var(--state-sharp-bg);
+  color: #9c2e2e;
+}
+
+.guide-badge-tip {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.guide-card h3 {
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.guide-card p {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+
+.site-footer {
+  text-align: center;
+  padding-top: 4px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+kbd {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 860px) {
+  .tuner-stage {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 14px 12px 28px;
+    gap: 14px;
+  }
+
+  .site-header {
+    gap: 12px;
+  }
+
+  .header-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .tuner-panel {
+    padding: 16px;
+  }
+
+  .kalimba-panel {
+    padding: 14px 14px 18px;
+  }
+
+  .note-symbol {
+    font-size: 2.4rem;
+  }
+}
