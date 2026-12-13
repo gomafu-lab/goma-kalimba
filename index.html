@@ -338,50 +338,58 @@
             <p class="section-hint" id="kalimba-hint">キーをクリックすると基準音が鳴ります</p>
           </div>
 
-          <!-- Tuner-only controls -->
-          <div class="toolbar-right" id="tuner-toolbar-right">
-            <div class="segmented-control" role="group" aria-label="検出モード切替">
-              <button
-                id="mode-auto-btn"
-                type="button"
-                class="seg-btn is-active"
-                aria-pressed="true"
-              >
-                自動検出
-              </button>
-              <button
-                id="mode-lock-btn"
-                type="button"
-                class="seg-btn"
-                aria-pressed="false"
-              >
-                選択キー固定
-              </button>
-            </div>
-
-            <div class="progress-badge" id="progress-badge">
-              <span class="progress-dot" aria-hidden="true"></span>
-              <span><strong id="tuned-count">0</strong> / <span id="total-count">17</span> 調律済</span>
-              <button
-                id="reset-progress-btn"
-                type="button"
-                class="reset-link"
-                title="調律済みマークをリセット"
-              >
-                リセット
-              </button>
-            </div>
-          </div>
-
-          <!-- Play-only controls -->
-          <div class="toolbar-right" id="play-toolbar-right" hidden>
-            <label class="toggle-chip" for="show-keycaps-checkbox">
-              <input id="show-keycaps-checkbox" type="checkbox" checked />
-              <span>PCキー表示</span>
+          <div class="toolbar-right-group">
+            <!-- Shared display option (works in both Tuner and Play modes) -->
+            <label class="toggle-chip" for="show-solfege-checkbox">
+              <input id="show-solfege-checkbox" type="checkbox" />
+              <span>ドレミ表示</span>
             </label>
-            <button id="strum-chord-btn" type="button" class="btn-mini-strum" title="和音をアルペジオで試奏">
-              ♪ アルペジオ試奏
-            </button>
+
+            <!-- Tuner-only controls -->
+            <div class="toolbar-right" id="tuner-toolbar-right">
+              <div class="segmented-control" role="group" aria-label="検出モード切替">
+                <button
+                  id="mode-auto-btn"
+                  type="button"
+                  class="seg-btn is-active"
+                  aria-pressed="true"
+                >
+                  自動検出
+                </button>
+                <button
+                  id="mode-lock-btn"
+                  type="button"
+                  class="seg-btn"
+                  aria-pressed="false"
+                >
+                  選択キー固定
+                </button>
+              </div>
+
+              <div class="progress-badge" id="progress-badge">
+                <span class="progress-dot" aria-hidden="true"></span>
+                <span><strong id="tuned-count">0</strong> / <span id="total-count">17</span> 調律済</span>
+                <button
+                  id="reset-progress-btn"
+                  type="button"
+                  class="reset-link"
+                  title="調律済みマークをリセット"
+                >
+                  リセット
+                </button>
+              </div>
+            </div>
+
+            <!-- Play-only controls -->
+            <div class="toolbar-right" id="play-toolbar-right" hidden>
+              <label class="toggle-chip" for="show-keycaps-checkbox">
+                <input id="show-keycaps-checkbox" type="checkbox" checked />
+                <span>PCキー表示</span>
+              </label>
+              <button id="strum-chord-btn" type="button" class="btn-mini-strum" title="和音をアルペジオで試奏">
+                ♪ アルペジオ試奏
+              </button>
+            </div>
           </div>
         </div>
 

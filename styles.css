@@ -1105,6 +1105,7 @@ body {
   color: var(--ink-muted);
 }
 
+.toolbar-right-group,
 .toolbar-right {
   display: flex;
   align-items: center;
@@ -1477,6 +1478,30 @@ body {
   color: #211914;
 }
 
+.tine-solfege {
+  display: none;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent-walnut);
+  background: rgba(255, 253, 249, 0.72);
+  border-radius: 4px;
+  padding: 1px 3px;
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+}
+
+.tine-solfege.is-long {
+  font-size: 0.58rem;
+  padding: 1px 2px;
+  letter-spacing: -0.07em;
+}
+
+.tines-row.show-solfege .tine-solfege {
+  display: inline-block;
+}
+
 .tine-note {
   font-family: var(--font-mono);
   font-size: 0.64rem;
@@ -1496,6 +1521,15 @@ body {
 
 .tines-row.is-21-key .tine-degree {
   font-size: 0.82rem;
+}
+
+.tines-row.is-21-key .tine-solfege {
+  font-size: 0.6rem;
+  padding: 1px 2px;
+}
+
+.tines-row.is-21-key .tine-solfege.is-long {
+  font-size: 0.5rem;
 }
 
 .tines-row.is-21-key .tine-note {

@@ -76,6 +76,7 @@ const els = {
   demoPlayLabel: document.getElementById('demo-play-label'),
   guidePracticeBtn: document.getElementById('guide-practice-btn'),
   guidePracticeLabel: document.getElementById('guide-practice-label'),
+  showSolfegeCheckbox: document.getElementById('show-solfege-checkbox'),
   showKeycapsCheckbox: document.getElementById('show-keycaps-checkbox'),
   strumChordBtn: document.getElementById('strum-chord-btn'),
 
@@ -91,6 +92,15 @@ const els = {
   tinesRow: document.getElementById('tines-row'),
   footerHint: document.getElementById('footer-hint'),
 };
+
+function loadSavedBool(key, fallback = false) {
+  try {
+    const val = localStorage.getItem(key);
+    return val === null ? fallback : val === '1';
+  } catch {
+    return fallback;
+  }
+}
 
 // Application State
 const state = {
@@ -120,7 +130,8 @@ const state = {
   inTuneStartTime: 0,
   inTuneTineId: null,
 
-  // Play mode state
+  // Display & Play mode state
+  showSolfege: loadSavedBool('goma-kalimba-show-solfege', false),
   showKeycaps: true,
   keyCodeToTineIndex: new Map(),
   pressedKeys: new Set(),
@@ -259,6 +270,7 @@ function renderKalimbaTines() {
   els.totalCount.textContent = preset.tines.length;
   els.tinesRow.classList.toggle('is-21-key', preset.tines.length >= 21);
   els.tinesRow.classList.toggle('show-keycaps', state.showKeycaps);
+  els.tinesRow.classList.toggle('show-solfege', state.showSolfege);
   els.tinesRow.innerHTML = '';
 
   preset.tines.forEach((tine, idx) => {
@@ -277,6 +289,7 @@ function renderKalimbaTines() {
 
     const freq = midiToFreq(tine.midi, state.a4).toFixed(1);
     const keyHint = keyInfo ? ` [キー: ${keyInfo.label}]` : '';
+    const isLongSolfege = tine.solfege.length >= 2;
     btn.setAttribute('aria-label', `${tine.note} (${tine.solfege}) ${freq}ヘルツ`);
     btn.title = `${tine.note} (${tine.solfege}) — ${freq} Hz${keyHint}`;
 
@@ -288,6 +301,7 @@ function renderKalimbaTines() {
         <span class="tine-degree">${tine.degree}</span>
         <span class="tine-dots">${tine.dotsBelow > 0 ? '•'.repeat(tine.dotsBelow) : ''}</span>
       </span>
+      <span class="tine-solfege${isLongSolfege ? ' is-long' : ''}">${tine.solfege}</span>
       <span class="tine-note">${tine.note}</span>
     `;
 
@@ -448,7 +462,11 @@ function pluckTineInPlayMode(idx, { velocity = 0.85, fromUser = true, recordRibb
 
 function appendRibbonNote(tine) {
   const dots = tine.dotsAbove > 0 ? '•'.repeat(tine.dotsAbove) : '';
-  state.noteHistory.push({ label: `${tine.degree}${dots}`, note: tine.note });
+  state.noteHistory.push({
+    label: `${tine.degree}${dots}`,
+    note: tine.note,
+    solfege: tine.solfege,
+  });
   if (state.noteHistory.length > 14) {
     state.noteHistory.shift();
   }
@@ -461,7 +479,10 @@ function renderNoteRibbon() {
     return;
   }
   els.noteRibbon.innerHTML = state.noteHistory
-    .map((item) => `<span class="ribbon-chip">${item.label} <small>${item.note}</small></span>`)
+    .map((item) => {
+      const sub = state.showSolfege ? item.solfege : item.note;
+      return `<span class="ribbon-chip">${item.label} <small>${sub}</small></span>`;
+    })
     .join('');
   els.noteRibbon.scrollLeft = els.noteRibbon.scrollWidth;
 }
@@ -991,6 +1012,18 @@ els.reverbSelect.addEventListener('change', (e) => {
 
 els.volumeSlider.addEventListener('input', (e) => {
   state.synth.setVolume(Number(e.target.value) / 100);
+});
+
+els.showSolfegeCheckbox.checked = state.showSolfege;
+els.showSolfegeCheckbox.addEventListener('change', (e) => {
+  state.showSolfege = e.target.checked;
+  els.tinesRow.classList.toggle('show-solfege', state.showSolfege);
+  renderNoteRibbon();
+  try {
+    localStorage.setItem('goma-kalimba-show-solfege', state.showSolfege ? '1' : '0');
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
 });
 
 els.showKeycapsCheckbox.addEventListener('change', (e) => {
