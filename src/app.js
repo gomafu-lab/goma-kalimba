@@ -1,11 +1,11 @@
-import { TUNING_PRESETS, matchFrequency, midiToFreq } from './tunings.js';
-import { detectPitchMPM, computeRms, PitchStabilizer } from './pitch-detector.js';
-import { KalimbaSynth } from './kalimba-synth.js';
+import { TUNING_PRESETS, matchFrequency, midiToFreq } from './tunings.js?v=20261213-5';
+import { detectPitchMPM, computeRms, PitchStabilizer } from './pitch-detector.js?v=20261213-5';
+import { KalimbaSynth } from './kalimba-synth.js?v=20261213-5';
 import {
   getKeyMapForTineCount,
   PRACTICE_SONGS,
   findTineIndexByDegreeKey,
-} from './play-mode.js';
+} from './play-mode.js?v=20261213-5';
 
 const IN_TUNE_CENTS = 5.0; // ±5 cents is considered in tune for kalimba
 const TUNED_HOLD_MS = 650; // Hold within ±5 cents for 650ms to auto-mark tuned
@@ -192,8 +192,8 @@ function setAppMode(nextAppMode) {
     : 'キーをクリックすると基準音が鳴ります';
 
   els.footerHint.innerHTML = isPlay
-    ? 'Goma Kalimba · Web Audio API によるリアルタイム演奏 · PCキーボード（日本語入力ONでも演奏可）＆ マルチタッチ対応'
-    : 'Goma Kalimba · 音声処理はすべてブラウザ内で完結します（録音・外部送信なし） · ショートカット: <kbd>Space</kbd> マイク切替 / <kbd>←</kbd><kbd>→</kbd> キー移動 / <kbd>Enter</kbd> 基準音再生';
+    ? 'Goma Kalimba v1.4 · Web Audio API によるリアルタイム演奏 · PCキーボード（日本語入力ONでも演奏可）＆ マルチタッチ対応'
+    : 'Goma Kalimba v1.4 · 音声処理はすべてブラウザ内で完結します（録音・外部送信なし） · ショートカット: <kbd>Space</kbd> マイク切替 / <kbd>←</kbd><kbd>→</kbd> キー移動 / <kbd>Enter</kbd> 基準音再生';
 
   syncTineHighlights();
 }
@@ -301,7 +301,7 @@ function renderKalimbaTines() {
         <span class="tine-degree">${tine.degree}</span>
         <span class="tine-dots">${tine.dotsBelow > 0 ? '•'.repeat(tine.dotsBelow) : ''}</span>
       </span>
-      <span class="tine-solfege${isLongSolfege ? ' is-long' : ''}">${tine.solfege}</span>
+      <span class="tine-solfege${isLongSolfege ? ' is-long' : ''}"${state.showSolfege ? '' : ' hidden'}>${tine.solfege}</span>
       <span class="tine-note">${tine.note}</span>
     `;
 
@@ -1014,16 +1014,38 @@ els.volumeSlider.addEventListener('input', (e) => {
   state.synth.setVolume(Number(e.target.value) / 100);
 });
 
-els.showSolfegeCheckbox.checked = state.showSolfege;
-els.showSolfegeCheckbox.addEventListener('change', (e) => {
-  state.showSolfege = e.target.checked;
+function applySolfegeVisibility() {
+  if (els.showSolfegeCheckbox) {
+    els.showSolfegeCheckbox.checked = state.showSolfege;
+  }
   els.tinesRow.classList.toggle('show-solfege', state.showSolfege);
+  els.tinesRow.querySelectorAll('.tine-solfege').forEach((el) => {
+    el.hidden = !state.showSolfege;
+  });
   renderNoteRibbon();
+}
+
+function handleSolfegeToggle(e) {
+  state.showSolfege = Boolean(e.target.checked);
+  applySolfegeVisibility();
   try {
     localStorage.setItem('goma-kalimba-show-solfege', state.showSolfege ? '1' : '0');
   } catch {
     // Ignore storage quota / private mode restrictions
   }
+}
+
+if (els.showSolfegeCheckbox) {
+  els.showSolfegeCheckbox.addEventListener('change', handleSolfegeToggle);
+  els.showSolfegeCheckbox.addEventListener('input', handleSolfegeToggle);
+}
+
+// Re-sync UI state if mobile browser restores page from BFCache
+window.addEventListener('pageshow', () => {
+  if (els.showSolfegeCheckbox && els.showSolfegeCheckbox.checked !== state.showSolfege) {
+    state.showSolfege = els.showSolfegeCheckbox.checked;
+  }
+  applySolfegeVisibility();
 });
 
 els.showKeycapsCheckbox.addEventListener('change', (e) => {
@@ -1109,4 +1131,5 @@ window.addEventListener('resize', () => {
 // Initial render
 buildGaugeTicks();
 renderKalimbaTines();
+applySolfegeVisibility();
 renderIdleTarget(getSelectedTine());
